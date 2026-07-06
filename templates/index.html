@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Home Control</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">HOME<span>/CONTROL</span></div>
+  <div class="clock" id="clock"></div>
+</header>
+
+<main>
+  <section class="panel devices-panel">
+    <div class="panel-head">
+      <h2>Devices</h2>
+      <button class="btn-ghost" onclick="document.getElementById('add-device-form').classList.toggle('open')">+ add device</button>
+    </div>
+
+    <form id="add-device-form" class="inline-form" action="/devices/add" method="post">
+      <input name="name" placeholder="Name (Living Room Lamp)" required>
+      <select name="device_type">
+        <option value="light">Light</option>
+        <option value="switch">Switch</option>
+        <option value="thermostat">Thermostat</option>
+        <option value="sensor">Sensor</option>
+      </select>
+      <input name="mqtt_topic" placeholder="MQTT topic (home/living/lamp1)" required>
+      <input name="room" placeholder="Room">
+      <button type="submit" class="btn-primary">Add</button>
+    </form>
+
+    {% if not devices %}
+      <p class="empty">No devices yet. Add one above to get started.</p>
+    {% endif %}
+
+    {% for room in rooms %}
+      <h3 class="room-label">{{ room }}</h3>
+      <div class="device-grid" data-room="{{ room }}">
+        {% for d in devices if d.room == room %}
+          {% include "_device_card.html" %}
+        {% endfor %}
+      </div>
+    {% endfor %}
+
+    {% set unassigned = devices | selectattr('room', 'equalto', '') | list %}
+    {% if unassigned %}
+      <h3 class="room-label">Unassigned</h3>
+      <div class="device-grid">
+        {% for d in unassigned %}
+          {% include "_device_card.html" %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="panel schedules-panel">
+    <div class="panel-head">
+      <h2>Automations</h2>
+      <button class="btn-ghost" onclick="document.getElementById('add-schedule-form').classList.toggle('open')">+ new automation</button>
+    </div>
+
+    <form id="add-schedule-form" class="inline-form" action="/schedules/add" method="post">
+      <select name="device_id" required>
+        {% for d in devices %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+      </select>
+      <input name="action" placeholder="Action (on / off / set:70)" required>
+      <input name="cron_expr" placeholder="min hour day month weekday e.g. 0 19 * * *" required>
+      <button type="submit" class="btn-primary">Schedule</button>
+    </form>
+
+    <table class="sched-table">
+      <thead><tr><th>Device</th><th>Action</th><th>Cron</th><th>Last run</th><th></th></tr></thead>
+      <tbody>
+        {% for s in schedules %}
+        <tr>
+          <td>{{ s.device_name }}</td>
+          <td>{{ s.action }}</td>
+          <td><code>{{ s.cron_expr }}</code></td>
+          <td>{{ s.last_run or "—" }}</td>
+          <td class="row-actions">
+            <form action="/schedules/{{ s.id }}/toggle" method="post">
+              <button class="btn-tiny">{{ "disable" if s.enabled else "enable" }}</button>
+            </form>
+            <form action="/schedules/{{ s.id }}/delete" method="post">
+              <button class="btn-tiny danger">delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel activity-panel">
+    <div class="panel-head"><h2>Activity</h2></div>
+    <ul class="activity-list" id="activity-list">
+      {% for a in activity %}
+        <li><span class="tag tag-{{ a.source }}">{{ a.source }}</span> {{ a.device_name or "system" }} — {{ a.event }} <time>{{ a.timestamp }}</time></li>
+      {% endfor %}
+    </ul>
+  </section>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

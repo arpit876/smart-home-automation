@@ -1,0 +1,14 @@
+<div class="device-card {{ 'is-on' if d.state == 'on' else '' }}" data-id="{{ d.id }}">
+  <div class="device-status-dot {{ 'online' if d.is_online else 'offline' }}"></div>
+  <div class="device-name">{{ d.name }}</div>
+  <div class="device-type">{{ d.device_type }}</div>
+  <div class="device-state">{{ d.state }}{{ "°C" if d.device_type == "sensor" else "" }}</div>
+  {% if d.device_type != "sensor" %}
+  <button class="toggle-btn" onclick="toggleDevice({{ d.id }}, this)">
+    {{ "Turn off" if d.state == "on" else "Turn on" }}
+  </button>
+  {% endif %}
+  <form action="/devices/{{ d.id }}/delete" method="post" class="delete-form">
+    <button class="btn-tiny danger">remove</button>
+  </form>
+</div>
